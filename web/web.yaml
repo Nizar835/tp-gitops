@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.28
+          ports:
+            - containerPort: 80
+          env:
+            - name: ENV                          # variable depuis la ConfigMap
+              valueFrom:
+                configMapKeyRef: { name: web-config, key: ENV }
+            - name: DB_PASSWORD                  # variable depuis le Secret
+              valueFrom:
+                secretKeyRef: { name: web-secret, key: DB_PASSWORD }
+          volumeMounts:
+            - name: page                         # monte la ConfigMap comme fichier
+              mountPath: /usr/share/nginx/html   # le dossier que nginx sert
+      volumes:
+        - name: page
+          configMap:
+            name: web-config
+            items:
+              - key: index.html
+                path: index.html
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 80
